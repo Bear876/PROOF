@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ArrowRight, CheckCircle2, FileWarning, ImageOff } from 'lucide-react';
+import { ArrowRight, CheckCircle2, FileWarning, ImageOff, Trash2, X } from 'lucide-react';
 import { SAMPLE_INVESTIGATIONS } from './data/sampleInvestigations';
 import type { InvestigationReport } from './types/proof';
 import { SubmissionPanel } from './components/proof/SubmissionPanel';
@@ -54,6 +54,27 @@ export function App() {
     }
   };
 
+  const handleRemoveReport = (id: string) => {
+    setSavedReports((prev) => prev.filter((r) => r.id !== id));
+    if (activeReport && !activeReport.isDemo && activeReport.id === id) {
+      setActiveReport(null);
+      if (view === 'report') setView('home');
+    }
+  };
+
+  const handleClearRecentReports = () => {
+    setSavedReports([]);
+    try {
+      localStorage.removeItem(HISTORY_STORAGE_KEY);
+    } catch {
+      // Ignore storage errors
+    }
+    if (activeReport && !activeReport.isDemo) {
+      setActiveReport(null);
+      if (view === 'report') setView('home');
+    }
+  };
+
   const demoIcons = [FileWarning, CheckCircle2, ImageOff];
 
   return (
@@ -64,9 +85,10 @@ export function App() {
           <button
             type="button"
             onClick={() => setView('home')}
-            className="shrink-0 whitespace-nowrap font-display text-lg font-bold tracking-tight text-slate-900"
+            className="inline-flex shrink-0 items-center gap-2.5 whitespace-nowrap font-display text-lg font-bold tracking-tight text-slate-900"
           >
-            PROOF
+            <img src="/logo.svg" alt="" className="h-7 w-7 rounded-lg" />
+            <span>PROOF</span>
           </button>
 
           <nav className="flex items-center gap-6">
@@ -195,25 +217,48 @@ export function App() {
             {/* Recent User Checks (if any) */}
             {savedReports.length > 0 && (
               <section className="space-y-3 border-t border-slate-200 pt-8">
-                <h2 className="font-display text-base font-bold text-slate-900">
-                  Your Recent Checks
-                </h2>
+                <div className="flex items-center justify-between gap-3">
+                  <h2 className="font-display text-base font-bold text-slate-900">
+                    Your Recent Checks
+                  </h2>
+                  <button
+                    type="button"
+                    onClick={handleClearRecentReports}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 transition-colors hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                    Clear All
+                  </button>
+                </div>
                 <div className="divide-y divide-slate-200 rounded-2xl border border-slate-200 bg-white">
                   {savedReports.map((r) => (
-                    <button
+                    <div
                       key={r.id}
-                      type="button"
-                      onClick={() => handleOpenReport(r)}
-                      className="flex w-full items-center justify-between gap-4 px-5 py-3.5 text-left hover:bg-slate-50"
+                      className="flex items-center justify-between gap-3 px-5 py-3.5 hover:bg-slate-50"
                     >
-                      <div className="min-w-0">
-                        <div className="truncate text-sm font-semibold text-slate-900">
-                          {r.title}
+                      <button
+                        type="button"
+                        onClick={() => handleOpenReport(r)}
+                        className="flex min-w-0 flex-1 items-center justify-between gap-4 text-left"
+                      >
+                        <div className="min-w-0">
+                          <div className="truncate text-sm font-semibold text-slate-900">
+                            {r.title}
+                          </div>
+                          <div className="truncate text-xs text-slate-500">{r.submittedSummary}</div>
                         </div>
-                        <div className="truncate text-xs text-slate-500">{r.submittedSummary}</div>
-                      </div>
-                      <span className="shrink-0 text-xs font-semibold text-sky-700">Open</span>
-                    </button>
+                        <span className="shrink-0 text-xs font-semibold text-sky-700">Open</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveReport(r.id)}
+                        aria-label={`Remove ${r.title}`}
+                        title="Remove check"
+                        className="shrink-0 rounded-md p-1.5 text-slate-400 transition-colors hover:bg-rose-50 hover:text-rose-600"
+                      >
+                        <X className="h-4 w-4" />
+                      </button>
+                    </div>
                   ))}
                 </div>
               </section>
