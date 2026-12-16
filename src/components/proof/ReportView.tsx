@@ -159,11 +159,18 @@ export const ReportView: React.FC<{
       }
 
       if (!res.ok || !data) {
+        const plainSnippet = rawText
+          .replace(/<[^>]+>/g, ' ')
+          .replace(/\s+/g, ' ')
+          .trim()
+          .slice(0, 140);
         setLiveError(
           data?.error ||
             (res.status === 404
               ? 'Verification API route (/api/proof/investigate) was not found on this deployment.'
-              : `Live search returned an unexpected response (HTTP ${res.status}).`)
+              : plainSnippet
+                ? `Live search error (HTTP ${res.status}): ${plainSnippet}`
+                : `Live search returned an unexpected response (HTTP ${res.status}).`)
         );
         return;
       }
