@@ -1,0 +1,6 @@
+{
+  "name": "PROOF",
+  "description": "Don't just believe it. Verify it. Submit screenshots, documents, links, or claims to extract factual assertions, retrieve real sources, trace origins, and review transparent evidence.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
