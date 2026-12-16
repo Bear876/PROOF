@@ -161,9 +161,21 @@ export const SubmissionPanel: React.FC<{
         body: JSON.stringify(payload),
       });
 
-      const data = (await res.json()) as InvestigationReport & { error?: string };
-      if (!res.ok) {
-        setErrorMsg(data.error || 'Verification could not finish.');
+      const rawText = await res.text();
+      let data: (InvestigationReport & { error?: string }) | null = null;
+      try {
+        data = JSON.parse(rawText) as InvestigationReport & { error?: string };
+      } catch {
+        // Handle non-JSON responses such as 404/502 HTML or plain-text error pages
+      }
+
+      if (!res.ok || !data) {
+        setErrorMsg(
+          data?.error ||
+            (res.status === 404
+              ? 'Verification API route (/api/proof/investigate) was not found on this deployment.'
+              : `Verification service returned an unexpected response (HTTP ${res.status}).`)
+        );
         return;
       }
 
