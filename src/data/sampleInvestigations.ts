@@ -15,7 +15,7 @@ export const SAMPLE_INVESTIGATIONS: InvestigationReport[] = [
       'UF ALERT NOTICE: Effective immediately, University of Florida is suspending all in-person classes and final examinations across Gainesville campuses until further notice. Do not report to lecture halls. Monitor this forwarded notice for updates.',
     overallStatus: 'contradicted',
     headlineSummary:
-      'No official University of Florida channel corroborates this closure notice. Real campus-wide closures are always posted on alert.ufl.edu and ufl.edu.',
+      'No official University of Florida channel corroborates this closure notice. Real campus-wide closures are always posted on ufalert.ufl.edu and ufl.edu.',
     whyThisMatters:
       'Screenshots of campus alerts are easy to fabricate with browser edits or template generators. Even if an image shows no obvious visual distortion, an uncorroborated screenshot cannot be treated as an official institutional notice.',
     mediaForensicsNote:
@@ -28,7 +28,7 @@ export const SAMPLE_INVESTIGATIONS: InvestigationReport[] = [
         kind: 'factual',
         verdict: 'missing_evidence',
         explanation:
-          'No matching emergency advisory appears on UF official channels (alert.ufl.edu or ufl.edu). Absence of an official record on primary campus portals indicates the screenshot lacks institutional corroboration.',
+          'No matching emergency advisory appears on UF official channels (ufalert.ufl.edu or ufl.edu). Absence of an official record on primary campus portals indicates the screenshot lacks institutional corroboration.',
         sourceIds: ['d1-s1', 'd1-s2'],
       },
       {
@@ -47,17 +47,17 @@ export const SAMPLE_INVESTIGATIONS: InvestigationReport[] = [
         id: 'd1-m1',
         submittedPoint: 'Claims immediate campus-wide cancellation of classes and finals at UF.',
         primarySourceFinding:
-          'Official emergency notices for UF are published directly on alert.ufl.edu and ufl.edu, with no corroborating notice for this screenshot.',
+          'Official emergency notices for UF are published directly on ufalert.ufl.edu and ufl.edu, with no corroborating notice for this screenshot.',
         relationship: 'conflicts',
-        sourceTitle: 'UF Emergency Alerts (alert.ufl.edu)',
+        sourceTitle: 'UF Alert System (ufalert.ufl.edu)',
       },
       {
         id: 'd1-m2',
         submittedPoint: 'Uses official-looking alert header to imply institutional authority.',
         primarySourceFinding:
-          'Associated Press and campus IT guidance document recurring fake closure screenshots mimicking official alerts.',
+          'Higher-education reporting documents recurring campus hoax alerts that mimic official emergency communications.',
         relationship: 'missing_context',
-        sourceTitle: 'AP News: Campus Hoax Alert Guidance',
+        sourceTitle: 'Inside Higher Ed: Campus Hoax Coverage',
       },
     ],
     sourceTrace: [
@@ -66,8 +66,8 @@ export const SAMPLE_INVESTIGATIONS: InvestigationReport[] = [
         stageLabel: 'Official Institutional Channel',
         dateOrTimeframe: 'Primary Baseline',
         description:
-          'University of Florida posts verified operational changes and weather closures exclusively on ufl.edu and alert.ufl.edu.',
-        sourceUrl: 'https://alert.ufl.edu/',
+          'University of Florida posts verified operational changes and weather closures exclusively on ufl.edu and ufalert.ufl.edu.',
+        sourceUrl: 'https://ufalert.ufl.edu/',
       },
       {
         id: 'd1-t2',
@@ -80,9 +80,9 @@ export const SAMPLE_INVESTIGATIONS: InvestigationReport[] = [
     sources: [
       {
         id: 'd1-s1',
-        title: 'University of Florida Emergency Management & Alerts',
-        url: 'https://alert.ufl.edu/',
-        domain: 'alert.ufl.edu',
+        title: 'UF Alert: Official University of Florida Emergency Notifications',
+        url: 'https://ufalert.ufl.edu/',
+        domain: 'ufalert.ufl.edu',
         sourceType: 'official',
         snippet:
           'Official University of Florida portal for verified campus safety advisories, weather closures, and operational updates.',
@@ -98,12 +98,12 @@ export const SAMPLE_INVESTIGATIONS: InvestigationReport[] = [
       },
       {
         id: 'd1-s3',
-        title: 'Associated Press: Universities Confront Hoax Alerts and Fake Closure Notices',
-        url: 'https://apnews.com/',
-        domain: 'apnews.com',
+        title: 'Inside Higher Ed: Colleges Face Hoaxes as Fall Classes Start',
+        url: 'https://www.insidehighered.com/news/students/safety/2025/08/26/colleges-face-shooting-hoaxes-fall-classes-start',
+        domain: 'insidehighered.com',
         sourceType: 'news',
         snippet:
-          'Documents campus hoax patterns and advises checking verified .edu alert systems rather than unverified social screenshots.',
+          'Documents campus hoax waves and advises students and staff to rely on verified institutional alert channels.',
       },
     ],
     uncertainties: [
@@ -175,7 +175,7 @@ export const SAMPLE_INVESTIGATIONS: InvestigationReport[] = [
         dateOrTimeframe: 'August 21, 2024',
         description:
           'BLS publishes its scheduled Current Employment Statistics (CES) Preliminary Benchmark Announcement showing a -818,000 (-0.5%) adjustment for March 2024.',
-        sourceUrl: 'https://www.bls.gov/web/empsit/cesprelbmk.htm',
+        sourceUrl: 'https://www.bls.gov/ces/notices/2024/2024-preliminary-benchmark-revision.htm',
       },
       {
         id: 'd2-t2',
@@ -183,7 +183,8 @@ export const SAMPLE_INVESTIGATIONS: InvestigationReport[] = [
         dateOrTimeframe: 'August 2024',
         description:
           'FactCheck.org documents how the revision reflects survey-to-tax-record reconciliation rather than job losses happening overnight or political manipulation.',
-        sourceUrl: 'https://www.factcheck.org/',
+        sourceUrl:
+          'https://www.factcheck.org/2024/08/trump-calls-a-routine-revision-of-job-numbers-a-lie/',
       },
       {
         id: 'd2-t3',
@@ -196,8 +197,8 @@ export const SAMPLE_INVESTIGATIONS: InvestigationReport[] = [
     sources: [
       {
         id: 'd2-s1',
-        title: 'BLS Preliminary Benchmark Revision Announcement',
-        url: 'https://www.bls.gov/web/empsit/cesprelbmk.htm',
+        title: 'BLS Preliminary Benchmark Revision Announcement (2024)',
+        url: 'https://www.bls.gov/ces/notices/2024/2024-preliminary-benchmark-revision.htm',
         domain: 'bls.gov',
         sourceType: 'primary_data',
         snippet:
@@ -205,12 +206,21 @@ export const SAMPLE_INVESTIGATIONS: InvestigationReport[] = [
       },
       {
         id: 'd2-s2',
-        title: 'FactCheck.org: Examining Claims Around the 818,000 BLS Jobs Revision',
-        url: 'https://www.factcheck.org/',
+        title: 'FactCheck.org: Routine Revision of Job Numbers Explained',
+        url: 'https://www.factcheck.org/2024/08/trump-calls-a-routine-revision-of-job-numbers-a-lie/',
         domain: 'factcheck.org',
         sourceType: 'fact_check',
         snippet:
           'Explains how monthly employer surveys are routinely benchmarked against QCEW unemployment insurance records and refutes fabrication claims.',
+      },
+      {
+        id: 'd2-s3',
+        title: 'CBS News: U.S. Jobs Revision of 818,000 Explained',
+        url: 'https://www.cbsnews.com/news/jobs-report-revision-bls-818000-fewer-jobs-what-it-means/',
+        domain: 'cbsnews.com',
+        sourceType: 'news',
+        snippet:
+          'Breaks down why the annual QCEW benchmark updated payroll estimates by 0.5% and what the adjustment means for monthly reports.',
       },
     ],
     uncertainties: [
@@ -247,7 +257,7 @@ export const SAMPLE_INVESTIGATIONS: InvestigationReport[] = [
         verdict: 'contradicted',
         explanation:
           'Snopes traced this exact image back to 2011 during Hurricane Irene in Puerto Rico, years before Hurricane Harvey (2017), and confirmed it has been repeatedly misattributed during Sandy, Matthew, Harvey, and later storms.',
-        sourceIds: ['d3-s1'],
+        sourceIds: ['d3-s1', 'd3-s2'],
       },
       {
         id: 'd3-c2',
@@ -256,7 +266,7 @@ export const SAMPLE_INVESTIGATIONS: InvestigationReport[] = [
         verdict: 'contradicted',
         explanation:
           'The shark was lifted from a legitimate 2005 wildlife photograph (published in Africa Geographic) showing a great white shark trailing a kayaker, then pasted onto a flooded street scene.',
-        sourceIds: ['d3-s1'],
+        sourceIds: ['d3-s1', 'd3-s3'],
       },
     ],
     evidenceMap: [
@@ -266,7 +276,7 @@ export const SAMPLE_INVESTIGATIONS: InvestigationReport[] = [
         primarySourceFinding:
           'Documented circulating online as early as August 2011 during Hurricane Irene, six years before Hurricane Harvey.',
         relationship: 'conflicts',
-        sourceTitle: 'Snopes Fact Check: Shark in Flooded Street',
+        sourceTitle: 'Snopes: Fake Hurricane Photographs',
       },
       {
         id: 'd3-m2',
@@ -274,7 +284,7 @@ export const SAMPLE_INVESTIGATIONS: InvestigationReport[] = [
         primarySourceFinding:
           'Composite combines a 2005 Africa Geographic kayak-and-shark photo with a flooded roadway background.',
         relationship: 'conflicts',
-        sourceTitle: 'Snopes Fact Check: Original Image Comparison',
+        sourceTitle: 'Hurricane Shark Provenance Record',
       },
     ],
     sourceTrace: [
@@ -284,7 +294,7 @@ export const SAMPLE_INVESTIGATIONS: InvestigationReport[] = [
         dateOrTimeframe: '2005',
         description:
           'Original wildlife photograph published in Africa Geographic showing a great white shark swimming behind a sea kayaker.',
-        sourceUrl: 'https://www.snopes.com/fact-check/shark-swimming-flooded-street/',
+        sourceUrl: 'https://en.wikipedia.org/wiki/Hurricane_Shark',
       },
       {
         id: 'd3-t2',
@@ -292,7 +302,7 @@ export const SAMPLE_INVESTIGATIONS: InvestigationReport[] = [
         dateOrTimeframe: 'August 2011',
         description:
           'Composite street-and-shark image circulates on social media falsely labeled as Puerto Rico during Hurricane Irene.',
-        sourceUrl: 'https://www.snopes.com/fact-check/shark-swimming-flooded-street/',
+        sourceUrl: 'https://www.snopes.com/collections/fake-hurricane-photographs/',
       },
       {
         id: 'd3-t3',
@@ -300,17 +310,36 @@ export const SAMPLE_INVESTIGATIONS: InvestigationReport[] = [
         dateOrTimeframe: '2012 to Present',
         description:
           'Re-shared with updated captions claiming Hurricane Sandy, Matthew, Harvey (Houston), and subsequent floods.',
+        sourceUrl: 'https://www.snopes.com/fact-check/hurricane-sandy-photographs/',
       },
     ],
     sources: [
       {
         id: 'd3-s1',
-        title: 'Snopes: Is That a Shark Swimming Down a Flooded Highway?',
-        url: 'https://www.snopes.com/fact-check/shark-swimming-flooded-street/',
+        title: 'Snopes: Fake Hurricane Photographs Collection',
+        url: 'https://www.snopes.com/collections/fake-hurricane-photographs/',
         domain: 'snopes.com',
         sourceType: 'fact_check',
         snippet:
-          'Identifies the 2005 Africa Geographic kayaker photograph used to create the recurring 2011 hurricane street-shark composite hoax.',
+          'Documents the recurring highway shark composite hoax and other edited storm photos recycled across hurricanes.',
+      },
+      {
+        id: 'd3-s2',
+        title: 'Snopes: Hurricane Sandy Photographs Fact Check',
+        url: 'https://www.snopes.com/fact-check/hurricane-sandy-photographs/',
+        domain: 'snopes.com',
+        sourceType: 'fact_check',
+        snippet:
+          'Examines viral shark-in-flooded-street images recycled during major U.S. hurricanes.',
+      },
+      {
+        id: 'd3-s3',
+        title: 'Hurricane Shark Composite History (Reference)',
+        url: 'https://en.wikipedia.org/wiki/Hurricane_Shark',
+        domain: 'en.wikipedia.org',
+        sourceType: 'web',
+        snippet:
+          'Traces the 2005 Africa Geographic kayaker photograph used to assemble the viral 2011 street-shark hoax.',
       },
     ],
     uncertainties: [
