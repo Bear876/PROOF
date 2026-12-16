@@ -170,11 +170,18 @@ export const SubmissionPanel: React.FC<{
       }
 
       if (!res.ok || !data) {
+        const plainSnippet = rawText
+          .replace(/<[^>]+>/g, ' ')
+          .replace(/\s+/g, ' ')
+          .trim()
+          .slice(0, 140);
         setErrorMsg(
           data?.error ||
             (res.status === 404
               ? 'Verification API route (/api/proof/investigate) was not found on this deployment.'
-              : `Verification service returned an unexpected response (HTTP ${res.status}).`)
+              : plainSnippet
+                ? `Verification service error (HTTP ${res.status}): ${plainSnippet}`
+                : `Verification service returned an unexpected response (HTTP ${res.status}).`)
         );
         return;
       }
