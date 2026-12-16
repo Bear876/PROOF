@@ -84,7 +84,7 @@ const SOURCE_TYPE_LABELS: Record<string, string> = {
 function exportMarkdown(report: InvestigationReport) {
   const lines = [
     `# PROOF Verification Report: ${report.title}`,
-    `Assessment: ${STATUS_META[report.overallStatus].label}`,
+    `Assessment: ${(STATUS_META[report.overallStatus] ?? STATUS_META.inconclusive).label}`,
     `Checked: ${new Date(report.createdAt).toLocaleString()}`,
     '',
     '## Summary',
@@ -97,7 +97,7 @@ function exportMarkdown(report: InvestigationReport) {
     '## Claims Evaluated (Fact vs. Opinion)',
     ...report.claims.map(
       (c, i) =>
-        `${i + 1}. [${c.kind.toUpperCase()} | ${CLAIM_VERDICT_LABELS[c.verdict].label}] ${c.claimText}\n   ${c.explanation}`
+        `${i + 1}. [${c.kind.toUpperCase()} | ${(CLAIM_VERDICT_LABELS[c.verdict] ?? CLAIM_VERDICT_LABELS.missing_evidence).label}] ${c.claimText}\n   ${c.explanation}`
     ),
     '',
     '## Source Trace',
@@ -289,7 +289,8 @@ export const ReportView: React.FC<{
 
         <div className="mt-4 divide-y divide-slate-100">
           {report.claims.map((claim) => {
-            const vMeta = CLAIM_VERDICT_LABELS[claim.verdict];
+            const vMeta =
+              CLAIM_VERDICT_LABELS[claim.verdict] ?? CLAIM_VERDICT_LABELS.missing_evidence;
             return (
               <div key={claim.id} className="py-4 first:pt-1 last:pb-1">
                 <div className="flex flex-wrap items-center gap-2 text-xs">
