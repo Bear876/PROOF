@@ -150,9 +150,21 @@ export const ReportView: React.FC<{
           useDeepSearch: true,
         }),
       });
-      const data = (await res.json()) as InvestigationReport & { error?: string };
-      if (!res.ok) {
-        setLiveError(data.error || 'Could not run live search verification.');
+      const rawText = await res.text();
+      let data: (InvestigationReport & { error?: string }) | null = null;
+      try {
+        data = JSON.parse(rawText) as InvestigationReport & { error?: string };
+      } catch {
+        // Handle non-JSON responses cleanly
+      }
+
+      if (!res.ok || !data) {
+        setLiveError(
+          data?.error ||
+            (res.status === 404
+              ? 'Verification API route (/api/proof/investigate) was not found on this deployment.'
+              : `Live search returned an unexpected response (HTTP ${res.status}).`)
+        );
         return;
       }
       onUpdateReport({
