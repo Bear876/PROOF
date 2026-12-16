@@ -679,20 +679,58 @@ function extractJsonObject<T>(rawText: string): T | null {
     .replace(/^```(?:json)?\s*/i, '')
     .replace(/\s*```$/i, '')
     .trim();
+
+  const unwrapObject = (val: unknown): T | null => {
+    if (Array.isArray(val)) {
+      const firstObj = val.find((item) => item && typeof item === 'object' && !Array.isArray(item));
+      return firstObj ? (firstObj as T) : null;
+    }
+    if (val && typeof val === 'object') {
+      return val as T;
+    }
+    return null;
+  };
+
   try {
-    return JSON.parse(unfenced) as T;
+    return unwrapObject(JSON.parse(unfenced));
   } catch {
     const firstBrace = unfenced.indexOf('{');
     const lastBrace = unfenced.lastIndexOf('}');
     if (firstBrace >= 0 && lastBrace > firstBrace) {
       try {
-        return JSON.parse(unfenced.slice(firstBrace, lastBrace + 1)) as T;
+        return unwrapObject(JSON.parse(unfenced.slice(firstBrace, lastBrace + 1)));
       } catch {
         return null;
       }
     }
     return null;
   }
+}
+
+function toCleanString(value: unknown, fallback = ''): string {
+  if (typeof value === 'string') {
+    return value.trim() || fallback;
+  }
+  if (typeof value === 'number' || typeof value === 'boolean') {
+    return String(value);
+  }
+  if (value && typeof value === 'object' && !Array.isArray(value)) {
+    const record = value as Record<string, unknown>;
+    const candidate =
+      record.text ??
+      record.description ??
+      record.message ??
+      record.note ??
+      record.summary ??
+      record.reason ??
+      record.gap ??
+      record.label ??
+      record.title;
+    if (typeof candidate === 'string' && candidate.trim()) {
+      return candidate.trim();
+    }
+  }
+  return fallback;
 }
 
 async function runCompactVerification(
@@ -1042,123 +1080,187 @@ Schema:
         }
       }
 
-      const parsed = extractJsonObject<{
-        title?: string;
-        categoryLabel?: string;
-        extractedText?: string;
-        overallStatus?:
-          | 'supported'
-          | 'contradicted'
-          | 'misleading_context'
-          | 'missing_evidence'
-          | 'inconclusive';
-        headlineSummary?: string;
-        whyThisMatters?: string;
-        mediaForensicsNote?: string;
-        claims?: Array<{
-          claimText: string;
-          kind: 'factual' | 'opinion';
-          verdict:
-            | 'corroborated'
-            | 'contradicted'
-            | 'misleading_context'
-            | 'missing_evidence'
-            | 'opinion_not_checkable';
-          explanation: string;
-        }>;
-        evidenceMap?: Array<{
-          submittedPoint: string;
-          primarySourceFinding: string;
-          relationship: 'matches' | 'conflicts' | 'missing_context' | 'unverified';
-          sourceTitle?: string;
-        }>;
-        sourceTrace?: Array<{
-          stageLabel: string;
-          dateOrTimeframe: string;
-          description: string;
-        }>;
-        uncertainties?: string[];
-      }>(rawText);
+      const parsed = extractJsonObject<Record<string, unknown>>(rawText);
 
       const hasSources = retrievedSources.length > 0;
       const allSourceIds = retrievedSources.map((s) => s.id);
+
+      const allowedStatuses = new Set([
+        'supported',
+        'contradicted',
+        'misleading_context',
+        'missing_evidence',
+        'inconclusive',
+      ]);
+      const rawOverallStatus = toCleanString(parsed?.overallStatus).toLowerCase();
+      const validParsedStatus = allowedStatuses.has(rawOverallStatus)
+        ? (rawOverallStatus as
+            | 'supported'
+            | 'contradicted'
+            | 'misleading_context'
+            | 'missing_evidence'
+            | 'inconclusive')
+        : undefined;
 
       const safeStatus = !parsed
         ? hasSources
           ? 'inconclusive'
           : 'missing_evidence'
         : !hasSources &&
-            (parsed.overallStatus === 'supported' || parsed.overallStatus === 'contradicted')
+            (validParsedStatus === 'supported' || validParsedStatus === 'contradicted')
           ? 'missing_evidence'
-          : parsed.overallStatus || (hasSources ? 'inconclusive' : 'missing_evidence');
+          : validParsedStatus || (hasSources ? 'inconclusive' : 'missing_evidence');
+
+      const rawUncertainties = parsed?.uncertainties;
+      const normalizedUncertainties = (
+        Array.isArray(rawUncertainties)
+          ? rawUncertainties
+          : typeof rawUncertainties === 'string'
+            ? [rawUncertainties]
+            : []
+      )
+        .map((item) => toCleanString(item))
+        .filter((item) => item.length > 0);
 
       const uncertainties =
-        parsed?.uncertainties && parsed.uncertainties.length > 0
-          ? [...parsed.uncertainties]
+        normalizedUncertainties.length > 0
+          ? normalizedUncertainties
           : ['Automated checks may miss private portals, paywalled archives, or offline records.'];
 
-      if (!usedSearchTool && !uncertainties.some((u) => u.toLowerCase().includes('live web search'))) {
+      if (
+        !usedSearchTool &&
+        !uncertainties.some((u) => String(u).toLowerCase().includes('live web search'))
+      ) {
         uncertainties.push(
           'Checked via official records, peer-reviewed research, fact-checkers, and news sources; use Run Live Web Search for broader web grounding.'
         );
       }
 
+      const allowedVerdicts = new Set([
+        'corroborated',
+        'contradicted',
+        'misleading_context',
+        'missing_evidence',
+        'opinion_not_checkable',
+      ]);
+      const rawClaims = Array.isArray(parsed?.claims) ? parsed.claims : [];
+      const normalizedClaims = rawClaims
+        .filter((c): c is Record<string, unknown> => Boolean(c && typeof c === 'object'))
+        .slice(0, 3)
+        .map((c, idx) => {
+          const kind =
+            toCleanString(c.kind).toLowerCase() === 'opinion'
+              ? ('opinion' as const)
+              : ('factual' as const);
+          const rawVerdict = toCleanString(c.verdict).toLowerCase();
+          const baseVerdict = allowedVerdicts.has(rawVerdict)
+            ? (rawVerdict as
+                | 'corroborated'
+                | 'contradicted'
+                | 'misleading_context'
+                | 'missing_evidence'
+                | 'opinion_not_checkable')
+            : kind === 'opinion'
+              ? ('opinion_not_checkable' as const)
+              : ('missing_evidence' as const);
+          const safeVerdict =
+            !hasSources && (baseVerdict === 'corroborated' || baseVerdict === 'contradicted')
+              ? ('missing_evidence' as const)
+              : baseVerdict;
+          return {
+            id: `cl-${Date.now()}-${idx}`,
+            claimText: toCleanString(c.claimText, 'Extracted statement'),
+            kind,
+            verdict: safeVerdict,
+            explanation: toCleanString(
+              c.explanation,
+              'Review the linked sources and gaps for full context.'
+            ),
+            sourceIds:
+              kind === 'factual' && safeVerdict !== 'missing_evidence'
+                ? allSourceIds.slice(0, 3)
+                : [],
+          };
+        });
+
+      const allowedRelationships = new Set([
+        'matches',
+        'conflicts',
+        'missing_context',
+        'unverified',
+      ]);
+      const rawEvidenceMap = Array.isArray(parsed?.evidenceMap) ? parsed.evidenceMap : [];
+      const normalizedEvidenceMap = rawEvidenceMap
+        .filter((m): m is Record<string, unknown> => Boolean(m && typeof m === 'object'))
+        .slice(0, 3)
+        .map((m, idx) => {
+          const rawRel = toCleanString(m.relationship).toLowerCase();
+          const relationship = allowedRelationships.has(rawRel)
+            ? (rawRel as 'matches' | 'conflicts' | 'missing_context' | 'unverified')
+            : 'unverified';
+          return {
+            id: `em-${Date.now()}-${idx}`,
+            submittedPoint: toCleanString(m.submittedPoint, 'Submitted point'),
+            primarySourceFinding: toCleanString(
+              m.primarySourceFinding,
+              'See retrieved sources below.'
+            ),
+            relationship,
+            sourceTitle: toCleanString(m.sourceTitle) || undefined,
+          };
+        });
+
+      const rawSourceTrace = Array.isArray(parsed?.sourceTrace) ? parsed.sourceTrace : [];
+      const normalizedSourceTrace = rawSourceTrace
+        .filter((t): t is Record<string, unknown> => Boolean(t && typeof t === 'object'))
+        .slice(0, 3)
+        .map((t, idx) => ({
+          id: `tr-${Date.now()}-${idx}`,
+          stageLabel: toCleanString(t.stageLabel, `Stage ${idx + 1}`),
+          dateOrTimeframe: toCleanString(t.dateOrTimeframe, 'Recent'),
+          description: toCleanString(t.description, 'Source comparison logged.'),
+          sourceUrl: retrievedSources[idx]?.url,
+        }));
+
+      const titleStr = toCleanString(parsed?.title, 'Verification Check');
+      const categoryStr = toCleanString(parsed?.categoryLabel, 'Live Check');
+      const extractedTextStr = toCleanString(parsed?.extractedText, extractedInputContext);
+      const headlineSummaryStr = toCleanString(
+        parsed?.headlineSummary,
+        rawText && !parsed
+          ? rawText.slice(0, 320)
+          : 'Evidence review finished. Review retrieved sources and gaps below.'
+      );
+      const whyThisMattersStr = toCleanString(
+        parsed?.whyThisMatters,
+        'Compare the extracted claims directly against the linked sources before trusting or sharing.'
+      );
+      const mediaForensicsStr =
+        mode === 'image' || mode === 'document'
+          ? toCleanString(
+              parsed?.mediaForensicsNote,
+              'Visual appearance alone never confirms authenticity. Always rely on primary source corroboration.'
+            )
+          : undefined;
+
       return {
         id: `inv-${Date.now()}`,
-        title: parsed?.title || 'Verification Check',
-        categoryLabel: parsed?.categoryLabel || 'Live Check',
+        title: titleStr,
+        categoryLabel: categoryStr,
         isDemo: false,
         submissionMode: mode,
         submittedSummary: (text || url || fileName || extractedInputContext).slice(0, 220),
         submittedUrl,
         urlFetchNote,
         fileName,
-        extractedText: parsed?.extractedText || extractedInputContext,
+        extractedText: extractedTextStr,
         overallStatus: safeStatus,
-        headlineSummary:
-          parsed?.headlineSummary ||
-          (rawText && !parsed
-            ? rawText.slice(0, 320)
-            : 'Evidence review finished. Review retrieved sources and gaps below.'),
-        whyThisMatters:
-          parsed?.whyThisMatters ||
-          'Compare the extracted claims directly against the linked sources before trusting or sharing.',
-        mediaForensicsNote:
-          mode === 'image' || mode === 'document'
-            ? parsed?.mediaForensicsNote ||
-              'Visual appearance alone never confirms authenticity. Always rely on primary source corroboration.'
-            : undefined,
-        claims: (parsed?.claims ?? []).slice(0, 3).map((c, idx) => {
-          const safeVerdict =
-            !hasSources && (c.verdict === 'corroborated' || c.verdict === 'contradicted')
-              ? ('missing_evidence' as const)
-              : c.verdict;
-          return {
-            id: `cl-${Date.now()}-${idx}`,
-            claimText: c.claimText,
-            kind: c.kind === 'opinion' ? ('opinion' as const) : ('factual' as const),
-            verdict: safeVerdict,
-            explanation: c.explanation,
-            sourceIds:
-              c.kind === 'factual' && safeVerdict !== 'missing_evidence'
-                ? allSourceIds.slice(0, 3)
-                : [],
-          };
-        }),
-        evidenceMap: (parsed?.evidenceMap ?? []).slice(0, 3).map((m, idx) => ({
-          id: `em-${Date.now()}-${idx}`,
-          submittedPoint: m.submittedPoint,
-          primarySourceFinding: m.primarySourceFinding,
-          relationship: m.relationship,
-          sourceTitle: m.sourceTitle,
-        })),
-        sourceTrace: (parsed?.sourceTrace ?? []).slice(0, 3).map((t, idx) => ({
-          id: `tr-${Date.now()}-${idx}`,
-          stageLabel: t.stageLabel,
-          dateOrTimeframe: t.dateOrTimeframe,
-          description: t.description,
-          sourceUrl: retrievedSources[idx]?.url,
-        })),
+        headlineSummary: headlineSummaryStr,
+        whyThisMatters: whyThisMattersStr,
+        mediaForensicsNote: mediaForensicsStr,
+        claims: normalizedClaims,
+        evidenceMap: normalizedEvidenceMap,
+        sourceTrace: normalizedSourceTrace,
         sources: retrievedSources,
         uncertainties,
         createdAt: new Date().toISOString(),
