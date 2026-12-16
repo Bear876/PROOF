@@ -1,17 +1,39 @@
-import type { Request, Response } from 'express';
 import dns from 'dns/promises';
 import net from 'net';
 import crypto from 'crypto';
 import { GoogleGenAI, ThinkingLevel } from '@google/genai';
 
-const ai = new GoogleGenAI({
-  apiKey: process.env.GEMINI_API_KEY,
-  httpOptions: {
-    headers: {
-      'User-Agent': 'aistudio-build',
-    },
-  },
-});
+export interface ProofRequest {
+  body?: unknown;
+  method?: string;
+}
+
+export interface ProofResponse {
+  status: (code: number) => ProofResponse;
+  json: (payload: unknown) => unknown;
+}
+
+let cachedAiClient: GoogleGenAI | null = null;
+let cachedApiKey: string | undefined;
+
+function getAiClient(): GoogleGenAI {
+  const apiKey = process.env.GEMINI_API_KEY?.trim();
+  if (!apiKey) {
+    throw new Error('GEMINI_API_KEY is not configured in environment secrets.');
+  }
+  if (!cachedAiClient || cachedApiKey !== apiKey) {
+    cachedAiClient = new GoogleGenAI({
+      apiKey,
+      httpOptions: {
+        headers: {
+          'User-Agent': 'aistudio-build',
+        },
+      },
+    });
+    cachedApiKey = apiKey;
+  }
+  return cachedAiClient;
+}
 
 const ALLOWED_IMAGE_MIMES = new Set([
   'image/png',
@@ -802,6 +824,7 @@ async function runCompactVerification(
     }
 
     try {
+      const ai = getAiClient();
       const response = await ai.models.generateContent({
         model: attempt.model,
         contents: {
@@ -842,7 +865,7 @@ async function runCompactVerification(
   throw lastError;
 }
 
-export async function handleInvestigate(req: Request, res: Response) {
+export async function handleInvestigate(req: ProofRequest, res: ProofResponse) {
   try {
     if (!process.env.GEMINI_API_KEY) {
       res.status(503).json({
